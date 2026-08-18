@@ -1,0 +1,544 @@
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* SNAKE GREEN — cor da marca */
+  --green: #22C55E;
+  --green-dark: #16A34A;
+  --green-glow: #4ADE80;
+  --green-dim: rgba(34, 197, 94, 0.12);
+  --green-border: rgba(34, 197, 94, 0.32);
+
+  /* Curvas de easing — Emil Kowalski (animations.dev) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Tema Escuro — Preto profundo e refinado unificado */
+  --bg-app: #060709;
+  --bg-sidebar: #040406;
+  --bg-card: #0C0D10;
+  --bg-card-inner: #111216;
+  --bg-card-hover: #16171D;
+  --border-subtle: #1C1E24;
+  --border-strong: #282A34;
+  --text-primary: #EDEDED;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --input-bg: #08090C;
+  --modal-overlay: rgba(0, 0, 0, 0.85);
+  --glow-opacity: 0.4;
+}
+
+/* Tema Claro — cinzas quentes e limpos */
+[data-theme='light'] {
+  --bg-app: #F6F7F9;
+  --bg-sidebar: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-inner: #F1F3F5;
+  --bg-card-hover: #F8F9FA;
+  --border-subtle: #E4E7EC;
+  --border-strong: #CFD4DC;
+  --text-primary: #111318;
+  --text-secondary: #4B5563;
+  --text-muted: #98A2B3;
+  --input-bg: #FFFFFF;
+  --modal-overlay: rgba(17, 19, 24, 0.4);
+  --glow-opacity: 0.28;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6, input, button, select, textarea {
+  font-family: 'Inter', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* ── AURA AMBIENTE: brilho radial verde fixo (sem custo de paint em scroll) ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(600px 340px at 12% -6%, rgba(34, 197, 94, var(--glow-opacity)), transparent 70%),
+    radial-gradient(520px 300px at 96% 108%, rgba(34, 197, 94, calc(var(--glow-opacity) * 0.55)), transparent 70%);
+  opacity: 0.8;
+}
+
+/* ── GRID TÉCNICO: padrão sutil atrás do conteúdo (Magic UI style) ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 65% at 50% 0%, black 5%, transparent 75%);
+  mask-image: radial-gradient(ellipse 90% 65% at 50% 0%, black 5%, transparent 75%);
+}
+
+[data-theme='light'] body::after {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Focus visível para navegação por teclado (a11y) */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+::selection {
+  background: var(--green);
+  color: #000;
+}
+
+/* Scrollbar minimalista */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--green);
+}
+
+/* ── TRANSIÇÃO SUAVE ENTRE SEÇÕES ── */
+.sc-section-transition {
+  animation: sectionFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sectionFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── CARDS ── */
+.sc-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+}
+.sc-card:hover {
+  border-color: var(--green-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(34, 197, 94, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Variante: card que hospeda popover — libera overflow p/ o dropdown não ser cortado */
+.sc-card-float {
+  overflow: visible;
+}
+
+.sc-card-inner {
+  background-color: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+
+/* Compatibilidade com componentes legados */
+.snake-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.snake-card:hover {
+  border-color: var(--border-strong);
+}
+
+.card-clean {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.shadow-card-subtle {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Header Icon */
+.sc-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--green-dim);
+  border: 1px solid var(--green-border);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Botões */
+.sc-btn-green {
+  background: var(--green);
+  color: #000000;
+  font-weight: 800;
+  font-family: 'Space Grotesk Variable', sans-serif;
+  letter-spacing: 0.01em;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(34, 197, 94, 0.35);
+  transition: transform 160ms var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+.sc-btn-green:hover {
+  background: var(--green-glow);
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.5);
+  transform: translateY(-1px);
+}
+.sc-btn-green:active {
+  transform: translateY(0) scale(0.97);
+}
+.sc-btn-green:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.sc-btn-ghost {
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+  font-weight: 700;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+.sc-btn-ghost:hover {
+  background: rgba(34, 197, 94, 0.22);
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.25);
+}
+.sc-btn-ghost:active {
+  transform: scale(0.97);
+}
+
+/* Botão neutro escuro (definido — era usado sem existir) */
+.sc-btn-dark {
+  background: var(--bg-card-inner);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 14px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), color 0.18s var(--ease-out), border-color 0.18s var(--ease-out), background 0.18s var(--ease-out);
+}
+.sc-btn-dark:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-card-hover);
+}
+.sc-btn-dark:active {
+  transform: scale(0.97);
+}
+
+/* ── GLASS PILL — 21st.dev Glass Button, adaptado (sem dependências) ── */
+.glass-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.glass-pill:hover {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(255, 255, 255, 0.04));
+  border-color: var(--green-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 18px rgba(34, 197, 94, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.glass-pill:active {
+  transform: scale(0.97);
+}
+
+/* ── HEADER GLASS — sticky com blur (sonho de Emil: blur mascara transições) ── */
+.sticky-glass {
+  background: color-mix(in srgb, var(--bg-app) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* ── POPOVER ORIGIN-AWARE — scale do trigger (não do centro) ── */
+.popover-rb {
+  transform-origin: bottom right;
+  animation: popoverScale 0.18s var(--ease-out);
+}
+@keyframes popoverScale {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── NAV GLOW — item ativo da sidebar com anel luminoso ── */
+.nav-glow {
+  box-shadow: 0 0 0 1px var(--green-border), 0 0 18px rgba(34, 197, 94, 0.22), inset 0 0 12px rgba(34, 197, 94, 0.08);
+}
+.nav-glow:hover {
+  box-shadow: 0 0 0 1px var(--green-border), 0 0 22px rgba(34, 197, 94, 0.32), inset 0 0 12px rgba(34, 197, 94, 0.1);
+}
+
+/* ── TEXTO GRADIENTE (toques premium) ── */
+.gradient-text {
+  background: linear-gradient(92deg, var(--green) 0%, var(--green-glow) 55%, #D4AF37 110%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Inputs & Form Controls */
+.sc-input {
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  color: var(--text-primary);
+  font-size: 12px;
+  padding: 10px 14px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+  font-family: inherit;
+}
+.sc-input::placeholder {
+  color: var(--text-muted);
+}
+.sc-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-dim);
+}
+.sc-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sc-select {
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  color: var(--text-primary);
+  font-size: 12px;
+  padding: 10px 36px 10px 14px;
+  outline: none;
+  width: 100%;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color 0.18s var(--ease-out);
+  font-family: inherit;
+}
+.sc-select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-dim);
+}
+
+/* ── BOTÕES TELEGRAM NATIVOS ── */
+.tg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.15s var(--ease-out), background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out), filter 0.15s var(--ease-out);
+  border: none;
+}
+.tg-btn:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+.tg-btn:active {
+  transform: translateY(0);
+}
+
+.tg-btn-native {
+  background: #1F2228;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.tg-btn-native:hover {
+  background: #2B2F38;
+  border-color: rgba(34, 197, 94, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Tabs */
+.sc-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
+}
+.sc-tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+.sc-tab.active {
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+}
+
+/* Badges */
+.sc-badge {
+  background: var(--green-dim);
+  border: 1px solid var(--green-border);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Modais — vidro fosco com profundidade */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--modal-overlay);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.modal-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 24px;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: modalFade 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalFade {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Toast */
+.toast-wrap {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 240px;
+  max-width: 380px;
+  animation: toast-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.toast-success { background: #071D0F; border: 1px solid #16A34A; color: #4ADE80; }
+.toast-error   { background: #1C0A0A; border: 1px solid #DC2626; color: #FCA5A5; }
+.toast-info    { background: #14161A; border: 1px solid #374151; color: #E5E7EB; }
+
+/* Botão com feedback tátil (toque físico) */
+.tap-press {
+  transition: transform 0.12s var(--ease-out);
+}
+.tap-press:active {
+  transform: scale(0.96);
+}
+
+/* ── ACESSIBILIDADE: reduz movimento ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
