@@ -394,8 +394,9 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
               placeholder={config.provider === 'nvidia' ? 'nvapi-...' : 'sk-or-v1-...'}
               className="sc-input py-1.5 px-3 text-xs w-full md:w-60 font-mono"
             />
-            <button type="submit" className="sc-btn-green px-3 py-1.5 text-xs font-bold shrink-0">
-              Salvar Key
+            <button type="submit" className="sc-btn-green px-3.5 py-1.5 text-xs font-bold shrink-0 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Confirmar API</span>
             </button>
           </form>
         </div>
@@ -476,16 +477,34 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
-              <input
-                type="password"
-                value={config.provider === 'nvidia' ? config.nvidiaApiKey : config.openRouterApiKey}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setConfig(prev => config.provider === 'nvidia' ? { ...prev, nvidiaApiKey: val } : { ...prev, openRouterApiKey: val });
-                }}
-                placeholder={config.provider === 'nvidia' ? 'nvapi-...' : 'sk-or-v1-...'}
-                className="sc-input font-mono text-xs py-2"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="password"
+                  value={config.provider === 'nvidia' ? config.nvidiaApiKey : config.openRouterApiKey}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setConfig(prev => config.provider === 'nvidia' ? { ...prev, nvidiaApiKey: val } : { ...prev, openRouterApiKey: val });
+                  }}
+                  placeholder={config.provider === 'nvidia' ? 'nvapi-...' : 'sk-or-v1-...'}
+                  className="sc-input font-mono text-xs py-2 flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const k = config.provider === 'nvidia' ? config.nvidiaApiKey : config.openRouterApiKey;
+                    if (!k.trim()) {
+                      showToast('Digite uma chave de API antes de confirmar!', 'error');
+                      return;
+                    }
+                    saveConfig(config);
+                    showToast('✅ API Key confirmada e salva com sucesso!', 'success');
+                  }}
+                  className="sc-btn-green px-3.5 py-2 text-xs font-bold shrink-0 flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Confirmar API</span>
+                </button>
+              </div>
             </div>
 
             {/* Model Selector */}
@@ -522,6 +541,36 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
                 placeholder="Como a IA deve se comportar..."
               />
             </div>
+          </div>
+
+          {/* Bottom Confirmation Actions */}
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center gap-2">
+              {activeKey ? (
+                <span className="text-[11px] text-[var(--green)] flex items-center gap-1 font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  API Key ativa ({config.provider === 'nvidia' ? 'NVIDIA' : 'OpenRouter'})
+                </span>
+              ) : (
+                <span className="text-[11px] text-amber-400 flex items-center gap-1 font-semibold">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  Nenhuma chave de API salva
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                saveConfig(config);
+                setShowSettings(false);
+                showToast('Configurações da IA salvas com sucesso!', 'success');
+              }}
+              className="sc-btn-green px-5 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Confirmar & Fechar</span>
+            </button>
           </div>
         </div>
       )}
