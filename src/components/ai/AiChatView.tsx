@@ -14,7 +14,7 @@ import {
   AlertCircle,
   Loader2,
   ShieldAlert,
-  ChevronDown
+  Info
 } from 'lucide-react';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -34,6 +34,7 @@ export interface ChatMessage {
   content: string;
   timestamp: Date;
   error?: boolean;
+  modelUsed?: string;
 }
 
 // ─── Constants & Persistence (100% localStorage, zero database) ─────────────
@@ -45,8 +46,8 @@ const DEFAULT_CONFIG: AiConfig = {
   provider: 'openrouter',
   nvidiaApiKey: '',
   nvidiaModel: 'deepseek-ai/deepseek-r1',
+  openRouterModel: 'google/gemini-2.0-flash-exp:free',
   openRouterApiKey: '',
-  openRouterModel: 'deepseek/deepseek-chat:free',
   systemPrompt:
     'Você é o assistente especialista de IA do Snake Club. Ajude o usuário com estratégias persuasivas de Telegram, postagens de alta conversão, funis de vendas, copys e automações. Responda em português do Brasil de forma clara, moderna e objetiva.',
 };
@@ -55,15 +56,18 @@ interface ModelOption {
   id: string;
   label: string;
   tag?: string;
+  description?: string;
 }
 
 const OPENROUTER_MODELS: ModelOption[] = [
-  { id: 'deepseek/deepseek-chat:free', label: 'DeepSeek V3 (Grátis / Free)', tag: 'FREE' },
-  { id: 'deepseek/deepseek-r1:free', label: 'DeepSeek R1 (Grátis / Free)', tag: 'FREE' },
-  { id: 'google/gemini-2.0-flash-exp:free', label: 'Gemini 2.0 Flash (Grátis / Free)', tag: 'FREE' },
-  { id: 'meta-llama/llama-3.1-8b-instruct:free', label: 'Llama 3.1 8B (Grátis / Free)', tag: 'FREE' },
-  { id: 'deepseek/deepseek-r1', label: 'DeepSeek R1 (Pro Oficial)', tag: 'PRO' },
-  { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3 (Pro Oficial)', tag: 'PRO' },
+  { id: 'google/gemini-2.0-flash-exp:free', label: 'Gemini 2.0 Flash (100% Grátis & Rápido)', tag: 'FREE' },
+  { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (100% Grátis)', tag: 'FREE' },
+  { id: 'qwen/qwen-2.5-72b-instruct:free', label: 'Qwen 2.5 72B (100% Grátis)', tag: 'FREE' },
+  { id: 'meta-llama/llama-3.1-8b-instruct:free', label: 'Llama 3.1 8B (100% Grátis)', tag: 'FREE' },
+  { id: 'deepseek/deepseek-r1:free', label: 'DeepSeek R1 (Grátis c/ Fallback)', tag: 'FREE' },
+  { id: 'deepseek/deepseek-chat:free', label: 'DeepSeek V3 (Grátis c/ Fallback)', tag: 'FREE' },
+  { id: 'deepseek/deepseek-r1', label: 'DeepSeek R1 Oficial (Pro / Pago)', tag: 'PRO' },
+  { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3 Oficial (Pro / Pago)', tag: 'PRO' },
   { id: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (OpenAI)', tag: 'PRO' },
   { id: 'openai/gpt-4o', label: 'GPT-4o (OpenAI Flagship)', tag: 'PRO' },
   { id: 'openai/o3-mini', label: 'OpenAI o3-Mini (Raciocínio)', tag: 'PRO' },
@@ -76,7 +80,7 @@ const OPENROUTER_MODELS: ModelOption[] = [
 ];
 
 const NVIDIA_MODELS: ModelOption[] = [
-  { id: 'deepseek-ai/deepseek-r1', label: 'DeepSeek R1 (NVIDIA NIM)', tag: 'NVIDIA' },
+  { id: 'deepseek-ai/deepseek-r1', label: 'DeepSeek R1 (NVIDIA NIM Grátis)', tag: 'NVIDIA' },
   { id: 'deepseek-ai/deepseek-r1-distill-llama-70b', label: 'DeepSeek R1 Distill 70B', tag: 'NVIDIA' },
   { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B', tag: 'NVIDIA' },
   { id: 'meta/llama-3.1-70b-instruct', label: 'Llama 3.1 70B', tag: 'NVIDIA' },
@@ -85,6 +89,13 @@ const NVIDIA_MODELS: ModelOption[] = [
   { id: 'mistralai/mistral-large-2-instruct', label: 'Mistral Large 2', tag: 'NVIDIA' },
   { id: 'qwen/qwen2.5-72b-instruct', label: 'Qwen 2.5 72B', tag: 'NVIDIA' },
   { id: 'nvidia/neva-22b', label: 'NVIDIA Neva 22B', tag: 'NVIDIA' },
+];
+
+const RELIABLE_FREE_FALLBACKS = [
+  'google/gemini-2.0-flash-exp:free',
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'qwen/qwen-2.5-72b-instruct:free',
+  'meta-llama/llama-3.1-8b-instruct:free'
 ];
 
 function saveConfig(cfg: AiConfig) {
@@ -121,7 +132,7 @@ function loadHistory(): ChatMessage[] {
     {
       id: 'welcome',
       role: 'assistant',
-      content: 'Olá! Sou o assistente de IA do Snake Club.\n\nEstou pronto para ajudar você a criar copys persuasivas, funis de vendas para Telegram, postagens estratégicas e tirar qualquer dúvida.\n\nPara começar, adicione sua API Key do OpenRouter ou NVIDIA NIM nas configurações.',
+      content: '👋 Olá! Sou o assistente de IA do Snake Club.\n\nEstou pronto para ajudar você a criar copys persuasivas, funis de vendas para Telegram, postagens estratégicas e tirar qualquer dúvida.\n\n💡 **Dica:** Insira sua API Key do OpenRouter ou NVIDIA NIM nas configurações para começar.',
       timestamp: new Date(),
     },
   ];
@@ -142,6 +153,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
   const [messages, setMessages] = useState<ChatMessage[]>(loadHistory);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [statusDetail, setStatusDetail] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [quickKey, setQuickKey] = useState('');
 
@@ -170,7 +182,121 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
       setConfig(prev => ({ ...prev, openRouterApiKey: quickKey.trim() }));
     }
     setQuickKey('');
-    showToast('API Key salva com sucesso!', 'success');
+    showToast('✅ API Key confirmada e salva!', 'success');
+  };
+
+  /**
+   * Helper function to execute OpenRouter completion with automatic fallback
+   */
+  const callOpenRouter = async (apiKey: string, model: string, apiMessages: any[]): Promise<{ text: string; usedModel: string }> => {
+    // List of models to try in sequence if the primary is unavailable for free
+    const modelsToTry = [
+      model,
+      // If it ends with :free, also try the non-free slug if user has credits
+      model.endsWith(':free') ? model.replace(':free', '') : null,
+      ...RELIABLE_FREE_FALLBACKS.filter(m => m !== model)
+    ].filter(Boolean) as string[];
+
+    let lastError = '';
+
+    for (let i = 0; i < modelsToTry.length; i++) {
+      const currentModel = modelsToTry[i];
+      try {
+        if (i > 0) {
+          setStatusDetail(`Alternando para modelo ${currentModel}...`);
+        }
+
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+            'HTTP-Referer': 'https://snakeclub.app',
+            'X-Title': 'Snake Club Telegram AI',
+          },
+          body: JSON.stringify({
+            model: currentModel,
+            models: [currentModel, ...RELIABLE_FREE_FALLBACKS],
+            route: 'fallback',
+            messages: apiMessages,
+            temperature: 0.7,
+            top_p: 0.9,
+            max_tokens: 2048,
+          }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data?.error) {
+          const errMsg = data?.error?.message || `Erro HTTP ${res.status}: ${res.statusText}`;
+          
+          if (errMsg.includes('Missing Authentication header') || res.status === 401) {
+            throw new Error('Chave de API inválida ou não autorizada. Verifique sua API Key no OpenRouter (https://openrouter.ai/keys).');
+          }
+
+          // If the model is unavailable for free or overloaded, continue to fallback model
+          if (
+            errMsg.includes('unavailable for free') ||
+            errMsg.includes('free') ||
+            errMsg.includes('Rate limit') ||
+            errMsg.includes('not found') ||
+            res.status === 402 ||
+            res.status === 404
+          ) {
+            lastError = errMsg;
+            continue; // Try next model in list
+          }
+
+          throw new Error(errMsg);
+        }
+
+        const responseText = data?.choices?.[0]?.message?.content;
+        if (responseText && responseText.trim()) {
+          return { text: responseText.trim(), usedModel: currentModel };
+        }
+      } catch (err: any) {
+        if (err.message.includes('inválida') || err.message.includes('autorizada')) {
+          throw err;
+        }
+        lastError = err.message;
+      }
+    }
+
+    throw new Error(lastError || 'Não foi possível obter resposta dos modelos disponíveis no momento.');
+  };
+
+  /**
+   * Helper function to execute NVIDIA NIM completion
+   */
+  const callNvidia = async (apiKey: string, model: string, apiMessages: any[]): Promise<{ text: string; usedModel: string }> => {
+    const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: apiMessages,
+        temperature: 0.7,
+        top_p: 0.9,
+        max_tokens: 2048,
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const errMsg = errData?.detail || errData?.error?.message || `Erro HTTP ${res.status}: ${res.statusText}`;
+      if (res.status === 401 || errMsg.includes('Unauthorized') || errMsg.includes('Authentication')) {
+        throw new Error('Chave NVIDIA NIM inválida. Obtenha sua chave gratuita em https://build.nvidia.com/');
+      }
+      throw new Error(errMsg);
+    }
+
+    const data = await res.json();
+    const responseText = data?.choices?.[0]?.message?.content;
+    if (!responseText) throw new Error('Nenhuma resposta recebida da NVIDIA.');
+    return { text: responseText.trim(), usedModel: model };
   };
 
   const handleSend = useCallback(async () => {
@@ -184,7 +310,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
       const authWarning: ChatMessage = {
         id: `warn_${Date.now()}`,
         role: 'assistant',
-        content: `⚠️ **Chave de API Necessária**\n\nPara conversar com os modelos (como DeepSeek, GPT-4o, Claude ou Llama), você precisa informar uma API Key do **${config.provider === 'nvidia' ? 'NVIDIA NIM' : 'OpenRouter'}**.\n\n👉 Clique em **Configurações** acima ou no banner para inserir sua chave.\n\n🔗 Chave gratuita do OpenRouter: https://openrouter.ai/keys\n🔗 Chave da NVIDIA NIM: https://build.nvidia.com/`,
+        content: `⚠️ **Chave de API Necessária**\n\nPara conversar com os modelos (como DeepSeek, GPT-4o, Claude ou Llama), você precisa informar uma API Key do **${config.provider === 'nvidia' ? 'NVIDIA NIM' : 'OpenRouter'}**.\n\n👉 Clique no botão verde **Confirmar API** ou acesse as **Configurações** para inserir sua chave.\n\n🔗 Chave gratuita do OpenRouter: https://openrouter.ai/keys\n🔗 Chave da NVIDIA NIM: https://build.nvidia.com/`,
         timestamp: new Date(),
         error: true,
       };
@@ -205,6 +331,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
     setMessages(prev => [...prev, userMsg]);
     setInput('');
     setLoading(true);
+    setStatusDetail(`Conectando com ${activeModel.label}...`);
 
     const recentMessages = messages.filter(m => !m.error).slice(-16);
     const apiMessages = [
@@ -214,82 +341,40 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
     ];
 
     try {
-      let responseText = '';
+      let result: { text: string; usedModel: string };
 
       if (config.provider === 'nvidia') {
-        const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentKey}`,
-          },
-          body: JSON.stringify({
-            model: config.nvidiaModel,
-            messages: apiMessages,
-            temperature: 0.7,
-            top_p: 0.9,
-            max_tokens: 2048,
-          }),
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(
-            errData?.detail || errData?.error?.message || `Erro ${res.status}: ${res.statusText}`
-          );
-        }
-
-        const data = await res.json();
-        responseText = data?.choices?.[0]?.message?.content;
-        if (!responseText) throw new Error('Nenhuma resposta recebida da NVIDIA.');
-
+        result = await callNvidia(currentKey, config.nvidiaModel, apiMessages);
       } else {
-        // OpenRouter
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentKey}`,
-            'HTTP-Referer': 'https://snakeclub.app',
-            'X-Title': 'Snake Club Telegram AI',
-          },
-          body: JSON.stringify({
-            model: config.openRouterModel,
-            messages: apiMessages,
-            temperature: 0.7,
-            top_p: 0.9,
-            max_tokens: 2048,
-          }),
-        });
+        result = await callOpenRouter(currentKey, config.openRouterModel, apiMessages);
+      }
 
-        const data = await res.json();
-
-        if (!res.ok || data?.error) {
-          const errMsg = data?.error?.message || `Erro HTTP ${res.status}: ${res.statusText}`;
-          if (errMsg.includes('Missing Authentication header') || res.status === 401) {
-            throw new Error('Chave de API inválida ou expirada. Verifique sua chave no OpenRouter (https://openrouter.ai/keys).');
-          }
-          throw new Error(errMsg);
-        }
-
-        responseText = data?.choices?.[0]?.message?.content;
-        if (!responseText) throw new Error('Nenhuma resposta recebida do OpenRouter.');
+      let content = result.text;
+      if (result.usedModel !== (config.provider === 'nvidia' ? config.nvidiaModel : config.openRouterModel)) {
+        content = `💡 *(Nota: O modelo ${config.openRouterModel} estava indisponível gratuitamente no OpenRouter; resposta processada via ${result.usedModel})*\n\n` + content;
       }
 
       const aiMsg: ChatMessage = {
         id: `a_${Date.now()}`,
         role: 'assistant',
-        content: responseText.trim(),
+        content: content,
         timestamp: new Date(),
+        modelUsed: result.usedModel
       };
 
       setMessages(prev => [...prev, aiMsg]);
 
     } catch (err: any) {
+      let userFriendlyMsg = err.message || 'Erro ao conectar com o serviço de IA.';
+
+      if (userFriendlyMsg.includes('unavailable for free')) {
+        userFriendlyMsg = `⚠️ **Modelo Indisponível Gratuitamente no OpenRouter**\n\nO OpenRouter desativou a versão gratuita do slug selecionado.\n\n👉 **Solução Recomendada:**\n1. Selecione **Gemini 2.0 Flash (100% Grátis)** ou **Llama 3.3 70B (100% Grátis)** nas configurações.\n2. Ou mude o provedor para **NVIDIA NIM** (que oferece DeepSeek R1 gratuitamente).`;
+      }
+
       const errMsg: ChatMessage = {
         id: `e_${Date.now()}`,
         role: 'assistant',
-        content: `❌ ${err.message || 'Erro ao conectar com o serviço de IA. Verifique sua API Key.'}`,
+        content: `❌ ${userFriendlyMsg}`,
         timestamp: new Date(),
         error: true,
       };
@@ -297,9 +382,10 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
       showToast(`Falha na IA: ${err.message}`, 'error');
     } finally {
       setLoading(false);
+      setStatusDetail('');
       inputRef.current?.focus();
     }
-  }, [input, loading, config, messages, showToast]);
+  }, [input, loading, config, messages, activeModel, showToast]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -381,7 +467,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
                 API Key não configurada para o {config.provider === 'nvidia' ? 'NVIDIA NIM' : 'OpenRouter'}
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Insira sua chave para conversar com {config.openRouterModel}. As chaves ficam salvas no seu navegador.
+                Insira sua chave para conversar com {activeModel.label}. As chaves ficam salvas 100% no seu navegador.
               </p>
             </div>
           </div>
@@ -394,7 +480,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
               placeholder={config.provider === 'nvidia' ? 'nvapi-...' : 'sk-or-v1-...'}
               className="sc-input py-1.5 px-3 text-xs w-full md:w-60 font-mono"
             />
-            <button type="submit" className="sc-btn-green px-3.5 py-1.5 text-xs font-bold shrink-0 flex items-center gap-1.5">
+            <button type="submit" className="sc-btn-green px-3.5 py-1.5 text-xs font-bold shrink-0 flex items-center gap-1.5 cursor-pointer">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Confirmar API</span>
             </button>
@@ -440,7 +526,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
                     <Globe className="w-3.5 h-3.5" />
                     OpenRouter
                   </div>
-                  <span className="text-[10px] opacity-75">DeepSeek V3/R1, GPT-4o, Claude</span>
+                  <span className="text-[10px] opacity-75">Gemini Flash, Llama 3.3, GPT-4o, Claude</span>
                 </button>
 
                 <button
@@ -456,12 +542,12 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
                     <Zap className="w-3.5 h-3.5" />
                     NVIDIA NIM
                   </div>
-                  <span className="text-[10px] opacity-75">Llama 3.3, Mistral, DeepSeek</span>
+                  <span className="text-[10px] opacity-75">DeepSeek R1 Grátis, Llama 3.3, Mistral</span>
                 </button>
               </div>
             </div>
 
-            {/* API Key Input */}
+            {/* API Key Input with dedicated Confirm API Key button */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
@@ -499,7 +585,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
                     saveConfig(config);
                     showToast('✅ API Key confirmada e salva com sucesso!', 'success');
                   }}
-                  className="sc-btn-green px-3.5 py-2 text-xs font-bold shrink-0 flex items-center gap-1.5"
+                  className="sc-btn-green px-3.5 py-2 text-xs font-bold shrink-0 flex items-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Confirmar API</span>
@@ -509,9 +595,15 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
 
             {/* Model Selector */}
             <div className="space-y-2">
-              <label className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block">
-                Modelo Ativo
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                  Modelo Ativo
+                </label>
+                <span className="text-[10px] text-[var(--green)] font-semibold flex items-center gap-1">
+                  <Info className="w-3 h-3" />
+                  {config.provider === 'openrouter' ? 'Auto-fallback ativo' : 'Inferência NVIDIA'}
+                </span>
+              </div>
               <select
                 value={config.provider === 'nvidia' ? config.nvidiaModel : config.openRouterModel}
                 onChange={(e) => {
@@ -627,7 +719,7 @@ export const AiChatView: React.FC<Props> = ({ showToast }) => {
               </div>
               <div className="p-3.5 rounded-2xl bg-[var(--bg-card-inner)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] flex items-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--green)]" />
-                <span>Gerando resposta com {activeModel.label}...</span>
+                <span>{statusDetail || `Gerando resposta com ${activeModel.label}...`}</span>
               </div>
             </div>
           )}
